@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.16)
 
 if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   if(DEFINED ENV{VITASDK})
@@ -8,57 +8,81 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
 endif()
 
-project(carrot)
-include("${VITASDK}/share/vita.cmake" REQUIRED)
+project(nekko_vita VERSION 1.0.0)
 
-find_package(SDL2 REQUIRED)
+set(CMAKE_CXX_STANDARD 17)
 
-set(VITA_APP_NAME "Carrot")
-set(VITA_TITLEID  "CARROT00X")
-set(VITA_VERSION  "01.00")
+option(BUILD_DBGSYM "Enables dbgsym." OFF)
+option(BUILD_SHARED "Builds a shared library." OFF)
 
-set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d PARENTAL_LEVEL=1")
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Choose the build type" FORCE)
+endif()
 
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall")
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
-set(CMAKE_EXPORT_COMPILE_COMMANDS 1)
+if(BUILD_DBGSYM)
+  set(CMAKE_BUILD_TYPE Debug CACHE STRING "Choose the type of build." FORCE)
+endif()
 
-include_directories(
-  ../head
+include_directories(../nekko/head)
+include_directories("../nekko/src/multiplatform")
+
+find_package(Threads REQUIRED)
+find_package(PkgConfig REQUIRED)
+
+include_directories("../nekko/platform/vita")
+file(GLOB_RECURSE PLATFORM_SRC ../nekko/src/vita/*.cpp)
+file(GLOB_RECURSE PLATFORM_CORE ../nekko/platform/vita/*.cpp)
+
+file(GLOB_RECURSE NOARCH_SRC ../nekko/src/multiplatform/*.cpp)
+
+
+# Meta section
+# ~~~~~~~~~~~~
+string(TIMESTAMP CURRENT_DATE "%Y-%m-%d %H:%M:%S")
+set(COMPILE_DATE ${CURRENT_DATE})
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set(GCC_VERSION ${CMAKE_CXX_COMPILER_VERSION})
+else()
+    set(GCC_VERSION "N/A (Not GCC)")
+endif()
+
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../meta.c++"
+    "${CMAKE_CURRENT_BINARY_DIR}/meta.cpp"
+    @ONLY
+)
+# ~~~~~~~~~~~~
+
+
+if (BUILD_SHARED)
+  add_library(${PROJECT_NAME} SHARED
+    ${NOARCH_SRC}
+    ${PLATFORM_SRC}
+    ${PLATFORM_CORE}
+    ${RUNTIME_SRC}
+    "${CMAKE_CURRENT_BINARY_DIR}/meta.cpp"
+  )
+else()
+  add_library(${PROJECT_NAME} STATIC
+    ${NOARCH_SRC}
+    ${PLATFORM_SRC}
+    ${PLATFORM_CORE}
+    ${RUNTIME_SRC}
+    "${CMAKE_CURRENT_BINARY_DIR}/meta.cpp"
+  )
+endif()
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+  ${CMAKE_CURRENT_BINARY_DIR}
 )
 
-add_executable(${PROJECT_NAME}
-  ../src/vita/main.cpp
+set_target_properties(${PROJECT_NAME} PROPERTIES
+  VERSION ${PROJECT_VERSION}
+  SOVERSION ${PROJECT_VERSION_MAJOR}
+  PUBLIC_HEADER ../../head/*.h
 )
 
-target_link_libraries(${PROJECT_NAME}
-  SDL2_mixer
-  SDL2_image
-  SDL2_ttf
-  SDL2
-  vorbisfile
-  vorbis
-  ogg
-  opus
-  freetype
-  png
-  bz2
-  SceAudio_stub
-  SceDisplay_stub
-  SceCtrl_stub
-  SceNet_stub
-  SceNetCtl_stub
-  pthread
-  ${SDL2_LIBRARIES}
-  z
-)
+# target_link_libraries(${PROJECT_NAME} )
 
-vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME})
-vita_create_vpk(${PROJECT_NAME}.vpk ${VITA_TITLEID} ${PROJECT_NAME}.self
-  VERSION ${VITA_VERSION}
-  NAME ${VITA_APP_NAME}
-  FILE sce_sys/icon0.png sce_sys/icon0.png
-  FILE sce_sys/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
-  FILE sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
-  FILE sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
-)
+target_compile_definitions(${PROJECT_NAME} PUBLIC BUILD_VITA)

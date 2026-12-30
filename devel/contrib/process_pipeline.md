@@ -17,7 +17,7 @@ Everything starts in `main.cpp`. It reads your `.nin` file (or a line you typed 
 
 `lexer.h`/`lexer.cpp` is the actual `Lexer` class. It reads your source one character at a time and groups characters into tokens. For our example, it spits out something like:  
 `LET`, `IDENTIFIER("x")`, `EQUAL`, `NUMBER(5)`, `SEMICOLON`, `PRINT`, `LPAREN`, `IDENTIFIER("x")`, `RPAREN`, `SEMICOLON`, `EOF_TOKEN`  
-Nothing means anything yet — we've just sorted the text into labeled boxes.  
+Nothing means anything yet, we've just sorted the text into labeled boxes.  
 *please note that in this stage print is a builtin statement, we will be changing this to be a platform function*  
 
 ## (Stage 2) turning tokens into a tree via `parser.h`, `parser.cpp`  

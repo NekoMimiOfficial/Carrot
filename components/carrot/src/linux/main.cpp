@@ -100,9 +100,6 @@ void runREPL(Interpreter &interpreter, std::vector<StmtPtr> &replAst,
 }
 
 int main(int argc, char *argv[]) {
-  system("mkdir -p ~/.local/lib/carrot/modules");
-  system("mkdir -p ~/.local/lib/carrot/CAPI");
-
   initLocale();
 
   std::vector<std::string> args;
