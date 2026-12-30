@@ -26,14 +26,19 @@ endif()
 include_directories(../nekko/head)
 include_directories("../nekko/src/multiplatform")
 
+include_directories(modules)
+
 find_package(Threads REQUIRED)
 find_package(PkgConfig REQUIRED)
+find_package(CURL REQUIRED)
 
 include_directories("../nekko/platform/vita")
 file(GLOB_RECURSE PLATFORM_SRC ../nekko/src/vita/*.cpp)
 file(GLOB_RECURSE PLATFORM_CORE ../nekko/platform/vita/*.cpp)
 
 file(GLOB_RECURSE NOARCH_SRC ../nekko/src/multiplatform/*.cpp)
+
+file(GLOB_RECURSE VITA_MODS modules/*.cpp)
 
 
 # Meta section
@@ -57,6 +62,7 @@ configure_file(
 
 if (BUILD_SHARED)
   add_library(${PROJECT_NAME} SHARED
+    ${VITA_MODS}
     ${NOARCH_SRC}
     ${PLATFORM_SRC}
     ${PLATFORM_CORE}
@@ -65,6 +71,7 @@ if (BUILD_SHARED)
   )
 else()
   add_library(${PROJECT_NAME} STATIC
+    ${VITA_MODS}
     ${NOARCH_SRC}
     ${PLATFORM_SRC}
     ${PLATFORM_CORE}
@@ -83,6 +90,9 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   PUBLIC_HEADER ../../head/*.h
 )
 
-# target_link_libraries(${PROJECT_NAME} )
+target_link_libraries(${PROJECT_NAME}
+  CURL::libcurl
+  Threads::Threads
+)
 
 target_compile_definitions(${PROJECT_NAME} PUBLIC BUILD_VITA)
