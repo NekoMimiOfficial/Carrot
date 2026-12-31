@@ -1,14 +1,35 @@
 # Discord RPC on Carrot  
 This module provides an asynchronous Discord RPC experience running in the background so you never have to deal with coro tasks since everything is handled in the background.  
-This module has been fully rewritten to use the new and improved ~~3DS XL~~ **Discord Game SDK** (replacing the ancient `discord-rpc` library cuz i just found out it was archived qwq) AND THEN I FOUND OUT THE GAME SDK IS ALSO DEPRECATED SO I HAD TO INCLUDE A MODIFIED VERSION OF THE OLD AND DEPROVED BUT IMPOROVED `discord-rpc` LIBRARY qwq  
+This module has been fully rewritten AGAIN, this time to use the actual new and improved ~~3DS XL~~ **nekocord++**, my own written from scratch C++ Discord RPC lib... qwq  
+No more archived libraries, no more deprecated SDKs, no more modified version of the old and deproved but imporoved `discord-rpc` qwq  
+*well if you wanna use it yourself you're free to add the `nekocord++.hpp` file to your project, this falls under the carrot license which is Apache2 tho.  
 
 # Building  
-welp... I now include the `discord-rpc` modified source so the installation is a bit easier:  
+welp... good news, there's no library to build first anymore :3  
 
-1. Head into `discord-rpc` and build it (regular cmake build like any other project)  
-2. Copy libdiscord_rpc.a from build/src to lib (or use the precompiled one)  
-3. Make a build directory for the module  
-4. cmake build it  
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+cmake --install build --config Release
+```
+
+That's it!! It lands in `~/.local/lib/carrot/CAPI` (or `%USERPROFILE%\.local\lib\carrot\CAPI` for the windblows people... *yes i added windblows support... dunno if that works tho*)  
+
+# Where does it run?  
+| OS | Our amazing proprietary but FOSS solution to get it to talk to the discord app... *or aaRPC* |
+| - | - |
+| Linux, BSD | Unix socket |
+| macOS | Unix socket (ofc lol) |
+| Windows | Named pipe (because windblows has to be special...) |
+
+Build it with a compiler that gets along (ABI wise) with the one that built Carrot, or things will explode :3  
+*like i think unless you x-compile or something idk i can try to x-compile for windblows on linux but too much hassle...*  
+
+If you're on windblows and the linker starts being a beach about `LOC_Internal`, feed it Carrot's import library, I haven't tested this so idk but it should go liek this:  
+
+```sh
+cmake -S . -B build -DCARROT_IMPORT_LIB=C:/path/to/carrot.lib
+```
 
 # What can this do?  
 Let's look at a cool example with the new features:  
@@ -19,43 +40,65 @@ let rpc = d.createDiscordRPC("YOUR_APP_CLIENT_ID_PLS");
 let imgURL = "https://nekomimi.nekos.team/res/misc/bafkreic343yqfehtx7epkxkz4ugydskriry4lqgq6fmmgkuequlgkcfgca.webp";
 
 rpc.updatePresence(
-    state="You can (not) save me", 
-    details="Neko is listening to", 
-    largeImageKey=imgURL, 
+    type=2,
+    state="You can (not) save me",
+    details="Neko is listening to",
+    largeImageKey=imgURL,
     startTimestamp=clock(),
     button1_label="Hello, world!",
     button1_url="https://nekomimi.nekos.team"
 );
 ```
 
-Some of the `updatePresence` fields contains:  
+Some of the `updatePresence` fields contains (all optional, and each call replaces the whole presence):  
 | Field | Description |
 | - | - |
+| `type` | Activity type: 0=Playing (default), 2=Listening, 3=Watching, 5=Competing |
+| `statusDisplayType` | What shows in your status line: 0=App name (default), 1=`state`, 2=`details` |
+| `details` | First line in the presence (yes, first, even tho `state` usually gets typed first qwq) |
+| `detailsUrl` | Link opened when clicking `details` |
 | `state` | Second line in the presence |
-| `details` | First line in the presence |
-| `type` | Activity type (0=Playing, 1=Streaming, 2=Listening, 3=Watching, 4=Custom, 5=Competing) |
-| `buttons` | Array of up to 2 instances with `label` and `url` fields |
+| `stateUrl` | Link opened when clicking `state` |
+| `startTimestamp` | The value you were looking for (unix time!) |
+| `endTimestamp` | The value you were also looking for |
 | `largeImageKey` | Large image key or URL |
 | `largeImageText` | Hover text for large image |
+| `largeImageUrl` | Link opened when clicking the large image |
 | `smallImageKey` | Small image key or URL |
 | `smallImageText` | Hover text for small image |
-| `partyId` | Identifier to group discord users into the same party |
-| `partySize` | Number of players in party |
-| `partyMax` | Max number of people in party |
+| `smallImageUrl` | Link opened when clicking the small image |
+| `partyId` | Identifier to group users into the same party, needs `partyMax` |
+| `partySize` | Number of players in the party |
+| `partyMax` | Max number of players in the party, needs `partyId` |
 | `joinSecret` | Secret string to be sent when clicking the ask to join button |
-| `matchSecret` | Honestly... isn't this the same as `spectateSecret`? |
 | `spectateSecret` | Secret string to be sent when clicking the... spectate button..?? that exists?? |
+| `matchSecret` | Honestly... isn't this the same as `spectateSecret`? |
 | `instance` | I umm... think this has to do with telling discord if you're in a game lobby or not, 0/1 values |
-| `startTimestamp` | The value you were looking for |
-| `endTimestamp` | The value you were also looking for |
-| `button1_label` | (finally) label for first RPC button |
+| `button1_label` | (finally) label for first RPC button, max 32 bytes |
+| `button1_url` | (finally) url for first RPC button, `http(s)://` only, max 512 bytes |
 | `button2_label` | (finally) label for second RPC button |
-| `button1_url` | (finally) url for first RPC button |
 | `button2_url` | (finally) url for second RPC button |
 
-looks neat right? :3c  
-we also provide `rpc.clearPresence()`, `rpc.stop()`, `rpc.isConnected()`, `rpc.isRunning()`  
+Oh btw... discord does not let you have buttons AND secrets in the same presence... pick one qwq  
 
-# Yay! We finally got a better version! :3
-I mean.... we dont have custom activity types yet but... you can use buttons at least!  
-And until `discord-presence` gets fixed up i cant migrate there yet...  
+`updatePresence` gives you `true` when the presence got sent (or saved for when discord shows up), and `false` if your values are wonky, discord says no, or you already stopped the session.  
+
+looks neat right? :3c  
+we also provide:  
+
+| Method | What it does |
+| - | - |
+| `rpc.clearPresence()` | Poof, presence gone |
+| `rpc.stop()` | Clears the presence and closes the connection |
+| `rpc.isConnected()` | `true` while we're connected to the discord client |
+| `rpc.isRunning()` | `true` until you call `stop()` |
+| `rpc.playing` | Simply returns (0) as a quick macro for setting the RPC |
+| `rpc.listening` | Simply returns (2) as a quick macro for setting the RPC |
+| `rpc.watching` | Simply returns (3) as a quick macro for setting the RPC |
+| `rpc.competing` | Simply returns (5) as a quick macro for setting the RPC |
+
+And if discord closes or restarts, don't worry, it retries every 2 seconds and puts your last presence right back :3  
+
+# Yay! We finally got an even better version! :3  
+We have activity types now!! click all the buttons and set all the activity types you want!!! :D  
+Join and spectate events aren't hooked up to Carrot scripts yet, one day maybe...

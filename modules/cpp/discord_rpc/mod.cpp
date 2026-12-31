@@ -1,69 +1,109 @@
 #include "carrot_module.h"
-extern "C" {
-#include "discord-rpc/include/discord_rpc.h"
-}
+#include "nekocord++.hpp"
 
 #include <atomic>
 #include <chrono>
 #include <cstdint>
-#include <cstring>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <unordered_map>
 
-static std::atomic<bool> g_connected{false};
-static std::mutex g_errorMutex;
-static std::string g_lastError;
+#ifdef _WIN32
+#define CARROT_EXPORT __declspec(dllexport)
+#else
+#define CARROT_EXPORT
+#endif
 
-static void onReady(const DiscordUser *) { g_connected = true; }
-
-static void onDisconnected(int, const char *message) {
-  g_connected = false;
-  std::lock_guard<std::mutex> lock(g_errorMutex);
-  g_lastError = message ? message : "";
-}
-
-static void onErrored(int, const char *message) {
-  std::lock_guard<std::mutex> lock(g_errorMutex);
-  g_lastError = message ? message : "";
-}
+using Kwargs = std::unordered_map<std::string, Value>;
 
 struct DiscordSession {
-  std::atomic<bool> running{false};
+  discord_rpc::Client client;
+  std::optional<discord_rpc::Activity> activity;
+  std::string clientId;
+  std::mutex mutex;
+  std::atomic<bool> running{true};
+  std::atomic<bool> connected{false};
   std::thread loopThread;
 
-  explicit DiscordSession(const std::string &clientId) {
-    DiscordEventHandlers handlers;
-    memset(&handlers, 0, sizeof(handlers));
-    handlers.ready = onReady;
-    handlers.disconnected = onDisconnected;
-    handlers.errored = onErrored;
-
-    Discord_Initialize(clientId.c_str(), &handlers, 1, nullptr);
-
-    running = true;
-    loopThread = std::thread([this]() {
-      while (running) {
-        Discord_RunCallbacks();
-        std::this_thread::sleep_for(std::chrono::milliseconds(16));
-      }
-    });
+  explicit DiscordSession(std::string id) : clientId(std::move(id)) {
+    loopThread = std::thread([this]() { loop(); });
   }
 
   ~DiscordSession() { stop(); }
 
-  void stop() {
-    if (running) {
-      running = false;
-      if (loopThread.joinable())
-        loopThread.join();
-      Discord_ClearPresence();
-      Discord_Shutdown();
+  void loop() {
+    auto nextAttempt = std::chrono::steady_clock::now();
+    while (running) {
+      {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (client.connected()) {
+          client.poll_events();
+        } else if (std::chrono::steady_clock::now() >= nextAttempt) {
+          if (client.connect(clientId) && activity)
+            client.set_activity(*activity);
+          nextAttempt =
+              std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        }
+        connected = client.connected();
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(16));
     }
   }
+
+  bool update(const discord_rpc::Activity &next) {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (!running || !discord_rpc::Client::valid_activity(next))
+      return false;
+    activity = next;
+    if (!client.connected())
+      return true;
+    const bool sent = client.set_activity(next);
+    connected = client.connected();
+    return sent || !client.connected();
+  }
+
+  void clear() {
+    std::lock_guard<std::mutex> lock(mutex);
+    activity.reset();
+    if (client.connected())
+      client.clear_activity();
+    connected = client.connected();
+  }
+
+  void stop() {
+    if (!running.exchange(false))
+      return;
+    if (loopThread.joinable())
+      loopThread.join();
+    clear();
+    std::lock_guard<std::mutex> lock(mutex);
+    client.disconnect();
+    connected = false;
+  }
 };
+
+static std::string stringArg(const Kwargs &kwargs, const char *key) {
+  auto it = kwargs.find(key);
+  if (it != kwargs.end() && std::holds_alternative<std::string>(it->second))
+    return std::get<std::string>(it->second);
+  return {};
+}
+
+static long long numberArg(const Kwargs &kwargs, const char *key) {
+  auto it = kwargs.find(key);
+  if (it == kwargs.end())
+    return 0;
+  if (std::holds_alternative<double>(it->second))
+    return static_cast<long long>(std::get<double>(it->second));
+  if (std::holds_alternative<uint8_t>(it->second))
+    return std::get<uint8_t>(it->second);
+  if (std::holds_alternative<bool>(it->second))
+    return std::get<bool>(it->second) ? 1 : 0;
+  return 0;
+}
 
 struct UpdatePresenceFn : NinCallable {
   std::shared_ptr<DiscordSession> session;
@@ -76,55 +116,51 @@ struct UpdatePresenceFn : NinCallable {
 
   Value call(std::vector<Value>) override { return callWithKwargs({}, {}); }
 
-  Value callWithKwargs(std::vector<Value>,
-                       std::unordered_map<std::string, Value> kwargs) override {
-    DiscordRichPresence presence;
-    memset(&presence, 0, sizeof(presence));
+  Value callWithKwargs(std::vector<Value>, Kwargs kwargs) override {
+    discord_rpc::Activity activity;
 
-    std::string state, details, largeImageKey, largeImageText, smallImageKey,
-        smallImageText, partyId, matchSecret, joinSecret, spectateSecret, button1_label, button2_label, button1_url, button2_url;
+    activity.type =
+        static_cast<discord_rpc::ActivityType>(numberArg(kwargs, "type"));
+    activity.status_display_type = static_cast<discord_rpc::StatusDisplayType>(
+        numberArg(kwargs, "statusDisplayType"));
 
-    auto str = [&](const char *key, std::string &store) -> const char * {
-      auto it = kwargs.find(key);
-      if (it != kwargs.end() &&
-          std::holds_alternative<std::string>(it->second)) {
-        store = std::get<std::string>(it->second);
-        return store.c_str();
-      }
-      return nullptr;
+    activity.state = stringArg(kwargs, "state");
+    activity.state_url = stringArg(kwargs, "stateUrl");
+    activity.details = stringArg(kwargs, "details");
+    activity.details_url = stringArg(kwargs, "detailsUrl");
+
+    activity.timestamps.start = numberArg(kwargs, "startTimestamp");
+    activity.timestamps.end = numberArg(kwargs, "endTimestamp");
+
+    activity.assets.large_image = stringArg(kwargs, "largeImageKey");
+    activity.assets.large_text = stringArg(kwargs, "largeImageText");
+    activity.assets.large_url = stringArg(kwargs, "largeImageUrl");
+    activity.assets.small_image = stringArg(kwargs, "smallImageKey");
+    activity.assets.small_text = stringArg(kwargs, "smallImageText");
+    activity.assets.small_url = stringArg(kwargs, "smallImageUrl");
+
+    activity.party.id = stringArg(kwargs, "partyId");
+    activity.party.current_size =
+        static_cast<int>(numberArg(kwargs, "partySize"));
+    activity.party.max_size = static_cast<int>(numberArg(kwargs, "partyMax"));
+
+    activity.secrets.match = stringArg(kwargs, "matchSecret");
+    activity.secrets.join = stringArg(kwargs, "joinSecret");
+    activity.secrets.spectate = stringArg(kwargs, "spectateSecret");
+
+    activity.instance = numberArg(kwargs, "instance") != 0;
+
+    auto button = [&](const char *labelKey, const char *urlKey) {
+      discord_rpc::Button next{stringArg(kwargs, labelKey),
+                               stringArg(kwargs, urlKey)};
+      if (!next.label.empty() || !next.url.empty())
+        activity.buttons.push_back(std::move(next));
     };
 
-    presence.state = str("state", state);
-    presence.details = str("details", details);
-    presence.largeImageKey = str("largeImageKey", largeImageKey);
-    presence.largeImageText = str("largeImageText", largeImageText);
-    presence.smallImageKey = str("smallImageKey", smallImageKey);
-    presence.smallImageText = str("smallImageText", smallImageText);
-    presence.partyId = str("partyId", partyId);
-    presence.matchSecret = str("matchSecret", matchSecret);
-    presence.joinSecret = str("joinSecret", joinSecret);
-    presence.spectateSecret = str("spectateSecret", spectateSecret);
+    button("button1_label", "button1_url");
+    button("button2_label", "button2_url");
 
-    presence.button1_label = str("button1_label", button1_label);
-    presence.button2_label = str("button2_label", button2_label);
-    presence.button1_url = str("button1_url", button1_url);
-    presence.button2_url = str("button2_url", button2_url);
-
-    auto num = [&](const char *key) -> long long {
-      auto it = kwargs.find(key);
-      if (it != kwargs.end() && std::holds_alternative<double>(it->second))
-        return (long long)std::get<double>(it->second);
-      return 0;
-    };
-
-    presence.startTimestamp = num("startTimestamp");
-    presence.endTimestamp = num("endTimestamp");
-    presence.partySize = (int)num("partySize");
-    presence.partyMax = (int)num("partyMax");
-    presence.instance = (int8_t)num("instance");
-
-    Discord_UpdatePresence(&presence);
-    return std::monostate{};
+    return session->update(activity);
   }
 };
 
@@ -135,7 +171,7 @@ struct ClearPresenceFn : NinCallable {
   int arity() override { return 0; }
   std::string name() override { return "clearPresence"; }
   Value call(std::vector<Value>) override {
-    Discord_ClearPresence();
+    session->clear();
     return std::monostate{};
   }
 };
@@ -161,9 +197,12 @@ struct IsRunningFn : NinCallable {
 };
 
 struct IsConnectedFn : NinCallable {
+  std::shared_ptr<DiscordSession> session;
+  explicit IsConnectedFn(std::shared_ptr<DiscordSession> s)
+      : session(std::move(s)) {}
   int arity() override { return 0; }
   std::string name() override { return "isConnected"; }
-  Value call(std::vector<Value>) override { return (bool)g_connected; }
+  Value call(std::vector<Value>) override { return (bool)session->connected; }
 };
 
 struct CreateDiscordRPCFn : NinCallable {
@@ -186,13 +225,18 @@ struct CreateDiscordRPCFn : NinCallable {
     inst->fields["clearPresence"] = std::make_shared<ClearPresenceFn>(session);
     inst->fields["stop"] = std::make_shared<StopFn>(session);
     inst->fields["isRunning"] = std::make_shared<IsRunningFn>(session);
-    inst->fields["isConnected"] = std::make_shared<IsConnectedFn>();
+    inst->fields["isConnected"] = std::make_shared<IsConnectedFn>(session);
+
+    inst->fields["playing"] = 0.0;
+    inst->fields["listening"] = 2.0;
+    inst->fields["watching"] = 3.0;
+    inst->fields["competing"] = 5.0;
 
     return inst;
   }
 };
 
-extern "C" void
+extern "C" CARROT_EXPORT void
 carrot_module_init(std::unordered_map<std::string, Value> *out) {
   (*out)["createDiscordRPC"] = std::make_shared<CreateDiscordRPCFn>();
 }

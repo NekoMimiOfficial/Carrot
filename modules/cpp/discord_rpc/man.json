@@ -1,9 +1,13 @@
 {
-  "createDiscordRPC": ["NinCallable", 1, ["String"], "Create a new Discord Rich Presence session for the given Discord application client ID, and start its background update loop"],
+  "createDiscordRPC": ["NinCallable", 1, ["String"], "Create a new Discord Rich Presence session for the given Discord application client ID, and start its background connection loop"],
 
-  "DiscordRPC.updatePresence": ["NinCallable", 15, ["kw::state", "kw::details", "kw::startTimestamp", "kw::endTimestamp", "kw::largeImageKey", "kw::largeImageText", "kw::smallImageKey", "kw::smallImageText", "kw::partyId", "kw::partySize", "kw::partyMax", "kw::matchSecret", "kw::joinSecret", "kw::spectateSecret", "kw::instance"], "Update the Rich Presence shown on Discord."],
+  "DiscordRPC.updatePresence": ["NinCallable", 25, ["kw::type", "kw::statusDisplayType", "kw::state", "kw::stateUrl", "kw::details", "kw::detailsUrl", "kw::startTimestamp", "kw::endTimestamp", "kw::largeImageKey", "kw::largeImageText", "kw::largeImageUrl", "kw::smallImageKey", "kw::smallImageText", "kw::smallImageUrl", "kw::partyId", "kw::partySize", "kw::partyMax", "kw::matchSecret", "kw::joinSecret", "kw::spectateSecret", "kw::instance", "kw::button1_label", "kw::button1_url", "kw::button2_label", "kw::button2_url"], "Update the Rich Presence shown on Discord. Returns false if the values are invalid, Discord rejects them or the session is stopped."],
   "DiscordRPC.clearPresence": ["NinCallable", 0, [], "Clear the currently shown Rich Presence"],
-  "DiscordRPC.stop": ["NinCallable", 0, [], "Stop the background update loop and shut down the Discord RPC connection"],
-  "DiscordRPC.isRunning": ["NinCallable", 0, [], "Returns true if the background update loop is still running"],
-  "DiscordRPC.isConnected": ["NinCallable", 0, [], "Returns true if currently connected to the Discord client"]
+  "DiscordRPC.stop": ["NinCallable", 0, [], "Stop the background loop, clear the presence and close the Discord connection"],
+  "DiscordRPC.isRunning": ["NinCallable", 0, [], "Returns true if the background loop is still running"],
+  "DiscordRPC.isConnected": ["NinCallable", 0, [], "Returns true if currently connected to the Discord client"],
+  "DiscordRPC.playing": ["Number", 0, [], "Macro for the 'playing' key on the rpc (0)"],
+  "DiscordRPC.listening": ["Number", 0, [], "Macro for the 'listening' key on the rpc (2)"],
+  "DiscordRPC.watching": ["Number", 0, [], "Macro for the 'watching' key on the rpc (3)"],
+  "DiscordRPC.competing": ["Number", 0, [], "Macro for the 'competing' key on the rpc (5)"],
 }
