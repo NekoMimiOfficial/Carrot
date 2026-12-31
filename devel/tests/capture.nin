@@ -1,0 +1,14 @@
+let x = 10;
+let y = 20;
+
+let addAll = [&](a) { return a + x + y; };
+let frozen = [=](a) { return a + x + y; };
+let picky  = [x, &y](a) { return a + x + y; };
+
+x = 100;
+print(string.to_string(addAll(1)));  // 121 *hopefully...*
+print(string.to_string(frozen(1)));  // 31 *hopefully...*
+y = 10;
+print(string.to_string(picky(1)));   // 21 *hopefully...*
+
+let noCap = [](a, b=5) { return a + b; };

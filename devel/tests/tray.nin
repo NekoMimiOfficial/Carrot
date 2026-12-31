@@ -1,0 +1,57 @@
+let ntray = loadmodule("tray");
+
+let tray = ntray.init("NekoTray Demo", "applications-system");
+global actionId = 0;
+
+fun onTrayActivate(x, y) {
+    print("Tray icon clicked at " + string.to_string(x) + ", " + string.to_string(y));
+}
+
+fun onTrayScroll(delta, orientation) {
+    print("Scrolled " + string.to_string(delta) + " (" + orientation + ")");
+}
+
+fun onOpenHomepage() {
+    print("Opening souper secret Neko Webbed Site (TM)!");
+}
+
+fun onToggleNotifications(enabled) {
+    if (enabled) {
+        print("Notifications enabled");
+        tray.setItemEnabled(actionId, true);
+    } else {
+        print("Notifications disabled");
+        tray.setItemEnabled(actionId, false);
+    }
+}
+
+fun onRemoveAction() {
+    tray.removeItem(actionId);
+    print("Removed the dynamic action item.");
+}
+
+fun onQuit() {
+    print("Goodbye!");
+    tray.quit();
+}
+
+tray.setToolTip("NekoTray", "Right click for options", "help-info");
+tray.setStatus("Active");
+
+tray.onActivate(onTrayActivate);
+tray.onScroll(onTrayScroll);
+
+actionId = tray.addButton("Dynamic Action", onOpenHomepage, "system-run");
+tray.setItemEnabled(actionId, false);
+
+tray.addCheckbox("Enable Notifications", true, [&](e) {tray.setItemEnabled(actionId, e); onToggleNotifications(e);}, "");
+
+tray.addSeparator();
+
+let advanced = tray.addSubmenu("Advanced", "preferences-system");
+advanced.addButton("Remove Action Item", onRemoveAction, "");
+advanced.addSeparator();
+advanced.addButton("Quit", onQuit, "application-exit");
+
+print("Hey yuuzer! da tray should be up >w<");
+tray.run();

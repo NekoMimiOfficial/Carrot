@@ -1,0 +1,3 @@
+print(b64_encode("b64"));
+
+print(b64_decode(b64_encode("hello")));

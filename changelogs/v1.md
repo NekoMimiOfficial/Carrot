@@ -1,6 +1,8 @@
 # 0.7.0  
 - try/catch.  
 - compiles libs for the vita.  
+- (B) Flex~~Tape~~RRay with: `flexrray`, `flexrray.get`, `flexrray.set`, `flexrray.len`, `flexrray.search`, `flexrray.hasType`, `flexrray.dump`, `flexrray.load`.  
+- added b64 conversion functions.  
 
 # 0.6.0  
 - lambda functions.  

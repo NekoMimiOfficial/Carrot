@@ -1,0 +1,30 @@
+class NetworkError : exception {
+    fun init(message, code) {
+        super(message, ret=code);
+        this.code = code;
+    }
+}
+
+fun fetch(url) {
+    if (url == "") {
+        throw type_error("url can't be empty", ret=2);
+    }
+    throw NetworkError("connection lost", 7);
+}
+
+try {
+    fetch("");
+} catch (e : NetworkError) {
+    print("network: " + e.message);
+} catch (e : exception) {
+    print(e.type + ": " + e.message);   // type_error: url can't be empty
+}
+
+try {
+    let a = undefinedVar;
+} catch (e) {
+    print(e.message);                    // Undefined variable 'undefinedVar'.
+}
+
+throw runtime_error("boom", ret=7); 
+print("done :D");

@@ -1,0 +1,20 @@
+fun str(obj) {return string.to_string(obj);}
+
+let a = flexrray();
+a.set("name", "Neko");
+a.set("tags", [1, 2, 3]);
+
+let inner = flexrray();
+inner.set("ok", true);
+a.set("inner", inner);
+
+let json = a.dump("json");
+print(json);
+
+let b = flexrray();
+b.load(json, "json");
+print(str(b.get("inner").get("ok")));
+print(str(b.len()));
+print(str(b.search("Neko")));
+print(str(b.hasType("flexrray")));
+print(str(b.dump("xml")));
