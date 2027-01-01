@@ -1,3 +1,6 @@
+# 0.8.0  
+- manage object attributes.  
+
 # 0.7.0  
 - try/catch.  
 - compiles libs for the vita.  

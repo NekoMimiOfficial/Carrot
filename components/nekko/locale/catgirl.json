@@ -121,5 +121,10 @@
   "CONSUME_CATCH_VAR_NAME": "needs a vawiabew name for the caught exception nya~",
   "CONSUME_RPAREN_AFTER_CATCH": "needs ')' aftew the catch vawiabew nya~",
   "CONSUME_LBRACE_AFTER_CATCH": "needs '{' aftew the catch clause nya~",
-  "CONSUME_SEMI_AFTER_THROW": "needs ';' aftew the thwow value nya~"
+  "CONSUME_SEMI_AFTER_THROW": "needs ';' aftew the thwow value nya~",
+  "PROBE_UNSUPPORTED_TYPE": "'{0}' can't sniff awound inside a '{1}' nya~ >w<",
+  "PROBE_NAME_NOT_STRING": "'{0}' needs teh attwibute name to be a stwing nya~",
+  "PROBE_READ_ONLY": "'{0}' attwibutes awe wook-onwy nya, no touchy~ *paws away*",
+  "PROBE_NOT_LISTABLE": "dis '{0}' won't say what's inside nya~ *confused mew*",
+  "NATIVE_FIELD_TYPE": "'{0}' onwy eats {1} nya~ dat's not it >w<"
 }

@@ -108,4 +108,5 @@ struct NinNative {
   std::shared_ptr<void> data;
   std::function<Value(const std::string &field)> getField;
   std::function<void(const std::string &field, Value v)> setField;
+  std::function<std::vector<std::string>()> listFields;
 };

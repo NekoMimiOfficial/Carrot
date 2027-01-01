@@ -122,4 +122,9 @@
 "CONSUME_RPAREN_AFTER_CATCH": "Expected ')' after the catch variable.",
 "CONSUME_LBRACE_AFTER_CATCH": "Expected '{' after the catch clause.",
 "CONSUME_SEMI_AFTER_THROW": "Expected ';' after throw value.",
+"PROBE_UNSUPPORTED_TYPE": "'{0}' cannot probe a value of type '{1}'.",
+"PROBE_NAME_NOT_STRING": "'{0}' expects the attribute name to be a string.",
+"PROBE_READ_ONLY": "Attributes of type '{0}' are read-only.",
+"PROBE_NOT_LISTABLE": "Attributes of type '{0}' cannot be listed.",
+"NATIVE_FIELD_TYPE": "Field '{0}' expects a value of type: {1}."
 }

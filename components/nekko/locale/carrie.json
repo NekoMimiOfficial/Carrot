@@ -121,5 +121,10 @@
 "CONSUME_CATCH_VAR_NAME": "Carrie needs a variable name for the caught exception, nya!",
 "CONSUME_RPAREN_AFTER_CATCH": "Close it with a ')' after the catch variable, bweh!",
 "CONSUME_LBRACE_AFTER_CATCH": "Open up a '{' after the catch clause, nya!",
-"CONSUME_SEMI_AFTER_THROW": "Add a ';' after your throw value, bweh!"
+"CONSUME_SEMI_AFTER_THROW": "Add a ';' after your throw value, bweh!",
+"PROBE_UNSUPPORTED_TYPE": "Eep! '{0}' can't go poking around inside a '{1}', nya!",
+"PROBE_NAME_NOT_STRING": "Nuh-uh! '{0}' needs the attribute name to be a string, bweh!",
+"PROBE_READ_ONLY": "Hmph! The attributes of a '{0}' are look-only, no touching! >:T",
+"PROBE_NOT_LISTABLE": "Aww, Carrie can't list what's inside a '{0}'... it won't tell >.<",
+"NATIVE_FIELD_TYPE": "Nuh-uh! '{0}' only wants this kind of thing: {1}, nya!"
 }

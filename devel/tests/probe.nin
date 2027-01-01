@@ -1,0 +1,6 @@
+let f = flexrray();
+noot(probe.listattr(f));
+noot(probe.hasattr(f, "get"));
+probe.getattr(f, "set")("a", 1);
+noot(f.get("a"));
+noot(probe.listattr(probe));

@@ -2,7 +2,7 @@
 
 const AppVer c_assemble_appver {
   0,
-  7,
+  8,
   0,
 
   "NekoMimi",

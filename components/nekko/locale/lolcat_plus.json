@@ -121,5 +121,10 @@
   "CONSUME_CATCH_VAR_NAME": "needs a variable name for the caught exception.",
   "CONSUME_RPAREN_AFTER_CATCH": "needs ')' after the catch variable.",
   "CONSUME_LBRACE_AFTER_CATCH": "needs '{' after the catch clause.",
-  "CONSUME_SEMI_AFTER_THROW": "needs ';' after throw value."
+  "CONSUME_SEMI_AFTER_THROW": "needs ';' after throw value.",
+  "PROBE_UNSUPPORTED_TYPE": "'{0}' cant peek inside a '{1}', nuthin 2 see.",
+  "PROBE_NAME_NOT_STRING": "'{0}' wants teh name as a string, not dis.",
+  "PROBE_READ_ONLY": "'{0}' stuffz iz look only, no touchy.",
+  "PROBE_NOT_LISTABLE": "dis '{0}' wont tell wut it haz, rude.",
+  "NATIVE_FIELD_TYPE": "'{0}' wants {1}, u gaved it sumthing else."
 }

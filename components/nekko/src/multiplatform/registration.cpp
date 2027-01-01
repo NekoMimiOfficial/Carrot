@@ -1,6 +1,7 @@
 #include "builtin.h"
 #include "builtins/cstrtools.h"
 #include "builtins/flexrray.h"
+#include "builtins/probe.h"
 #include "builtins/b64.h"
 #include "interpreter.h"
 #include <memory>
@@ -21,10 +22,12 @@ void registerHandler(Interpreter *interp) {
   interp->registerBuiltinFn(std::make_shared<LenFn>());
   interp->registerBuiltinFn(std::make_shared<PushFn>());
   interp->registerBuiltinFn(std::make_shared<PopFn>());
-  interp->registerBuiltin("string", StringTools());
 
   interp->registerBuiltinFn(std::make_shared<FlexrrayFn>());
 
   interp->registerBuiltinFn(std::make_shared<B64EncodeFn>());
   interp->registerBuiltinFn(std::make_shared<B64DecodeFn>());
+
+  interp->registerBuiltin("string", StringTools());
+  interp->registerBuiltin("probe", ProbeTools());
 }

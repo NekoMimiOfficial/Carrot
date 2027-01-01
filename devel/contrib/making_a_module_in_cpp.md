@@ -107,7 +107,7 @@ native->getField = [v](const std::string &f) -> Value {
     if (f == "y") return v->y;
     if (f == "z") return v->z;
     if (f == "someExtraThing")
-        return (y)? x : z;
+        return v->y ? Value(v->x) : Value(v->z);
     throw std::runtime_error("customType has no field '" + f + "'.");
 };
 

@@ -126,7 +126,12 @@
   X(CONSUME_CATCH_VAR_NAME)                                                    \
   X(CONSUME_RPAREN_AFTER_CATCH)                                                \
   X(CONSUME_LBRACE_AFTER_CATCH)                                                \
-  X(CONSUME_SEMI_AFTER_THROW)
+  X(CONSUME_SEMI_AFTER_THROW)                                                  \
+  X(PROBE_UNSUPPORTED_TYPE)                                                    \
+  X(PROBE_NAME_NOT_STRING)                                                     \
+  X(PROBE_READ_ONLY)                                                           \
+  X(PROBE_NOT_LISTABLE)                                                        \
+  X(NATIVE_FIELD_TYPE)
 
 enum LOC_IDs {
 #define X(name) name,

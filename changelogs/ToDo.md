@@ -3,7 +3,7 @@
 - improved coro: stop() pause() resume().  
 - foreign core API for direct control of the intrpreter.  
 - object serialization.  
-- manage object attributes.  
+- utilities: `archive.zstd.c`, `archive.zstd.d`.  
 - utilities: `date`, `time`, `get_platform`.  
 - utilities: `open`, `fileptr.read`, `fileptr.write`, `fileptr.close`, `fileptr.size`.  
 
